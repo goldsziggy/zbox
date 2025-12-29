@@ -1,0 +1,17 @@
+version: "1.0"
+name: "Pokemon Crown"
+platform: "steam"
+steam:
+  appid: 14603493649497980928
+  launch_options: "-fullscreen"
+on_remove:
+  kill_processes:
+    - "mgba" # mGBA emulator
+    - "retroarch" # RetroArch
+    - "visualboyadvance" # VisualBoyAdvance
+    - "pokemon_crown" # Any process with the ROM name
+    - "Crown" # Match ROM title in process
+  commands:
+    - "pkill -9 -f 'pokemon.*crown'" # Force kill any pokemon crown processes
+    - "pkill -9 mgba-qt" # Force kill mGBA Qt version if running
+

@@ -1,0 +1,12 @@
+name: "Test Game with Cleanup"
+platform: "steam"
+appid: 12345
+description: "A test cartridge with on-remove actions"
+
+on_remove:
+  kill_processes:
+    - "mgba"
+    - "retroarch"
+  commands:
+    - "echo 'Cleaning up test data'"
+    - "rm -f /tmp/test-game.lock"

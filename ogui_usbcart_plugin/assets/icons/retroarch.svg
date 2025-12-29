@@ -1,0 +1,5 @@
+<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" fill="#2d2d2d"/>
+  <polygon points="32,12 52,52 12,52" fill="#ff6b6b"/>
+  <text x="32" y="58" font-family="Arial" font-size="10" fill="#ffffff" text-anchor="middle">Retro</text>
+</svg>

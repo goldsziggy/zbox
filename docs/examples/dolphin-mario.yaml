@@ -1,0 +1,13 @@
+version: "1.0"
+name: "Super Mario Galaxy 2"
+platform: "dolphin"
+
+emulator:
+  binary: "dolphin-emu"
+  rom: "roms/super_mario_galaxy_2.iso"
+  args: ["-b", "-e", "${ROM}"]
+
+metadata:
+  description: "Wii platformer adventure"
+  publisher: "Nintendo"
+  year: 2010

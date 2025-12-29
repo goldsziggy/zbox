@@ -1,0 +1,5 @@
+name: "Test Game"
+platform: "gba"
+binary: "mgba"
+rom: "roms/test.gba"
+description: "A test cartridge for unit testing"

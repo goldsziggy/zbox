@@ -1,0 +1,35 @@
+version: "1.0"
+name: "NBA Street Vol. 2"
+platform: "emulator"
+
+emulator:
+  binary: "flatpak"
+  rom: "/home/gamer/roms/PS2-Sports/NBA Street Vol. 2 (USA).chd"
+  args:
+    - "run"
+    - "net.pcsx2.PCSX2"
+    - "--fullscreen"
+    - "--nogui"
+    - "${ROM}"
+
+pre_launch:
+  - "chimera-session desktop"
+  - "sleep 5"
+
+post_exit:
+  - "chimera-session steam"
+
+on_remove:
+  kill_processes:
+    - "pcsx2"
+    - "PCSX2"
+    - "net.pcsx2.PCSX2"
+  commands:
+    - "flatpak kill net.pcsx2.PCSX2"
+
+metadata:
+  description: "Arcade-style basketball with multitap support"
+  publisher: "EA Sports BIG"
+  year: 2003
+  genre: "Sports"
+  players: "1-4"

@@ -1,0 +1,13 @@
+{
+  "plugin.id": "org.opengamepadui.usbcart",
+  "plugin.name": "USB Cartridge Support",
+  "plugin.version": "0.1.0",
+  "plugin.min-api-version": "0.0.0",
+  "entrypoint": "plugin.gd",
+  "author": {
+    "name": "OpenGamepadUI Community",
+    "url": "https://github.com/ShadowBlip/OpenGamepadUI"
+  },
+  "description": "Adds support for USB game cartridges with automatic detection and launching via DBus",
+  "store.tags": ["library", "overlay", "hardware"]
+}

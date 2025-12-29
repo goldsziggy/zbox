@@ -1,0 +1,46 @@
+[gd_scene load_steps=2 format=3 uid="uid://drk2qm4ywxc7l"]
+
+[ext_resource type="Script" path="res://plugins/org.opengamepadui.usbcart/ui/cartridge_card.gd" id="1_cartridge_card"]
+
+[node name="CartridgeCard" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 1
+script = ExtResource("1_cartridge_card")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="HBox" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="TextureRect" parent="Margin/HBox"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VBox" type="VBoxContainer" parent="Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="NameLabel" type="Label" parent="Margin/HBox/VBox"]
+layout_mode = 2
+text = "Cartridge Name"
+theme_override_font_sizes/font_size = 18
+
+[node name="PlatformLabel" type="Label" parent="Margin/HBox/VBox"]
+layout_mode = 2
+text = "Platform"
+theme_override_font_sizes/font_size = 14
+modulate = Color(0.78, 0.78, 0.78, 1)
+
+[node name="LaunchButton" type="Button" parent="Margin/HBox"]
+layout_mode = 2
+text = "Launch"
+focus_mode = 1

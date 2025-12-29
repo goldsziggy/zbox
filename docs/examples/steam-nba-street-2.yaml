@@ -1,0 +1,11 @@
+version: "1.0"
+name: "NBA Street Vol. 2"
+platform: "steam"
+steam:
+  appid: 14590541415407681536
+  launch_options: "-fullscreen"
+on_remove:
+  kill_processes:
+    - "pcsx2" # PS2 emulator
+    - "retroarch" # RetroArch
+    - "NBA Street" # Any process with the ROM nam

@@ -1,0 +1,92 @@
+[package]
+name = "cartridge-launcher"
+version = "0.1.0"
+edition = "2021"
+authors = ["Couch Gaming Project"]
+description = "USB Cartridge Gaming System for Bazzite OS"
+license = "MIT"
+repository = "https://github.com/yourusername/cartridge-launcher"
+keywords = ["gaming", "bazzite", "usb", "emulator", "steam"]
+categories = ["command-line-utilities", "games"]
+
+[[bin]]
+name = "cartridge-scanner"
+path = "src/scanner/main.rs"
+
+[[bin]]
+name = "cartridge-launcher"
+path = "src/launcher/main.rs"
+
+[[bin]]
+name = "cartridge-creator"
+path = "src/creator/main.rs"
+
+[[bin]]
+name = "cartridge-creator-gui"
+path = "src/creator_gui/main.rs"
+
+[[bin]]
+name = "steam-cartridge-generator"
+path = "src/steam_generator/main.rs"
+
+[dependencies]
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_yaml = "0.9"
+keyvalues-parser = "0.2"  # VDF parsing for Steam library files
+
+# CLI
+clap = { version = "4.5", features = ["derive", "cargo"] }
+colored = "2.1"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Logging
+log = "0.4"
+env_logger = "0.11"
+
+# Async runtime
+tokio = { version = "1.40", features = ["full", "rt-multi-thread"] }
+
+# DBus support
+zbus = "4.0"
+zbus_macros = "4.0"
+
+# File system
+notify = "6.1"
+walkdir = "2.5"
+
+# Path and validation
+regex = "1.11"
+glob = "0.3"
+
+# Process management
+which = "6.0"
+
+# Notifications (optional for UI feedback)
+notify-rust = "4.11"
+
+# GUI framework
+eframe = "0.29"  # egui framework with native backend
+rfd = "0.15"     # Native file dialogs
+
+# System directories
+dirs = "5.0"     # Cross-platform user directories
+
+# System integration (Linux only)
+[target.'cfg(target_os = "linux")'.dependencies]
+udev = "0.8"
+nix = { version = "0.29", features = ["fs", "mount", "process"] }
+
+[dev-dependencies]
+tempfile = "3.13"
+assert_cmd = "2.0"
+predicates = "3.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

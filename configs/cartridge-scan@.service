@@ -1,0 +1,12 @@
+[Unit]
+Description=Cartridge scan for %I
+After=systemd-udevd.service
+Requires=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/cartridge-launcher/env
+ExecStart=/usr/local/libexec/cartridge-scan-wrapper.sh %I
+StandardOutput=journal
+StandardError=journal

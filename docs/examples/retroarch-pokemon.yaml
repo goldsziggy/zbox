@@ -1,0 +1,12 @@
+version: "1.0"
+name: "Pokemon Emerald"
+platform: "retroarch"
+
+retroarch:
+  core: "mgba_libretro"
+  rom: "roms/pokemon_emerald.gba"
+
+metadata:
+  description: "Game Boy Advance RPG"
+  publisher: "Nintendo"
+  year: 2004

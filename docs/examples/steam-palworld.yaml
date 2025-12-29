@@ -1,0 +1,19 @@
+version: "1.0"
+name: "Palworld"
+platform: "steam"
+
+steam:
+  appid: 1623730
+  launch_options: "-fullscreen"
+
+metadata:
+  description: "Creature-collecting survival shooter"
+  publisher: "Pocketpair"
+  year: 2024
+
+on_remove:
+  kill_processes:
+    - "Palworld-Win64-Shipping.exe"
+    - "Palworld-Win64-Shipping"
+  commands:
+    - "systemctl --user restart gamescope-session.target"

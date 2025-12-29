@@ -1,0 +1,11 @@
+version: "1.0"
+name: "NHL Open Ice 2"
+platform: "steam"
+steam:
+  appid: 9696632872621834240
+  launch_options: "-fullscreen"
+on_remove:
+  kill_processes:
+    - "pcsx2" # PS2 emulator
+    - "retroarch" # RetroArch
+    - "NHL" # Any process with the ROM nam

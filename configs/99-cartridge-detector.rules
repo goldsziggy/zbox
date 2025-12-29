@@ -1,0 +1,2 @@
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{DEVTYPE}=="partition", TAG+="systemd", ENV{SYSTEMD_WANTS}+="cartridge-scan@%k.service"
+ACTION=="remove", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{DEVTYPE}=="partition", RUN+="/usr/local/libexec/cartridge-launcher/cartridge-removed.sh %E{DEVNAME} %E{ID_FS_LABEL_ENC} %E{ID_FS_UUID} %E{ID_PART_ENTRY_UUID}"

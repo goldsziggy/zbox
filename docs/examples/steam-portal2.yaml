@@ -1,0 +1,12 @@
+version: "1.0"
+name: "Portal 2"
+platform: "steam"
+
+steam:
+  appid: 620
+  launch_options: "-fullscreen"
+
+metadata:
+  description: "First-person puzzle-platform game"
+  publisher: "Valve"
+  year: 2011

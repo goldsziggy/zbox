@@ -1,0 +1,21 @@
+version: "1.0"
+name: "Pokemon Quetzal"
+platform: "emulator"
+
+#chimera_session:
+# launch_session: "desktop"
+#
+# exit_session: "steam"
+
+emulator:
+  binary: "mgba"
+  rom: "/home/gamer/roms/gba-Pokemon Quetzal/pokemonquetzal/PokemonQuetzal.gba"
+  args:
+    - "${ROM}"
+    - "--savestate"
+    - "/home/gamer/roms/gba-Pokemon Quetzal/pokemonquetzal/max.sav"
+pre_launch:
+  - "chimera-session desktop"
+  - "sleep 5"
+post_exit:
+  - "chimera-session steam"

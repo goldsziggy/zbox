@@ -1,0 +1,12 @@
+version: "1.0"
+name: "Pokemon Fusion"
+platform: "steam"
+steam:
+  appid: 10200675992368840704
+  launch_options: "-fullscreen"
+on_remove:
+  kill_processes:
+    - "wine" # Any process with the ROM name
+  commands:
+    - "pkill -9 wine" # Force kill mGBA Qt version if running
+

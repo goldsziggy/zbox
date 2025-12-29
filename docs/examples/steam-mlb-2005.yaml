@@ -1,0 +1,11 @@
+version: "1.0"
+name: "MVP Baseball 2005"
+platform: "steam"
+steam:
+  appid: 12669334477265174528
+  launch_options: "-fullscreen"
+on_remove:
+  kill_processes:
+    - "pcsx2" # PS2 emulator
+    - "retroarch" # RetroArch
+    - "MVP Baseball 2005" # Any process with the ROM nam

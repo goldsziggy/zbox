@@ -1,0 +1,41 @@
+[gd_scene load_steps=2 format=3 uid="uid://usbcart-settings-panel"]
+
+[ext_resource type="Script" path="res://plugins/org.opengamepadui.usbcart/ui/settings_panel.gd" id="1_rcry4"]
+
+[node name="SettingsPanel" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_rcry4")
+
+[node name="Margin" type="MarginContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 268.0
+offset_bottom = 188.0
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Margin/VBox"]
+text = "USB Cartridge Settings"
+theme_override_font_sizes/font_size = 20
+
+[node name="AutoLaunchRow" type="HBoxContainer" parent="Margin/VBox"]
+theme_override_constants/separation = 12
+
+[node name="AutoLaunchLabel" type="Label" parent="Margin/VBox/AutoLaunchRow"]
+text = "Auto-launch behavior"
+
+[node name="AutoLaunchOption" type="OptionButton" parent="Margin/VBox/AutoLaunchRow"]
+size_flags_horizontal = 3
+
+[node name="NotificationsCheck" type="CheckBox" parent="Margin/VBox"]
+text = "Show notifications on insert/remove"

@@ -1,0 +1,11 @@
+version: "1.0"
+name: "Pac-Man"
+platform: "mame"
+
+mame:
+  rom: "pacman"
+
+metadata:
+  description: "Classic arcade maze game"
+  publisher: "Namco"
+  year: 1980
