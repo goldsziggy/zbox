@@ -26,7 +26,7 @@ if [ -z "$HANDLER_BIN" ] && [ -x "$SCRIPT_DIR/chimera-usb-media-handler.sh" ]; t
 elif [ -z "$HANDLER_BIN" ] && [ -x "$PREFIX_BIN/../libexec/cartridge-launcher/chimera-usb-media-handler.sh" ]; then
   HANDLER_BIN="$PREFIX_BIN/../libexec/cartridge-launcher/chimera-usb-media-handler.sh"
 fi
-HANDLER_BIN="${HANDLER_BIN:-/usr/local/libexec/chimera-usb-media-handler.sh}"
+HANDLER_BIN="${HANDLER_BIN:-/usr/local/libexec/cartridge-launcher/chimera-usb-media-handler.sh}"
 # Create array of remote target files (can be overridden via env)
 if [ -z "${REMOTE_TARGET_FILES:-}" ]; then
   REMOTE_TARGET_FILES=("chimera-remote.url" "chimera-remote.txt" "._chimera-remote.url" "._chimera-remote.txt")

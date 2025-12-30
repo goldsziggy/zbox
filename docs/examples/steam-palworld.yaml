@@ -3,7 +3,7 @@ name: "Palworld"
 platform: "steam"
 
 steam:
-  appid: 1623730
+  appid: 14603493649497980928
   launch_options: "-fullscreen"
 
 metadata:

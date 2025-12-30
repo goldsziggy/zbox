@@ -21,6 +21,8 @@ wheels/
 *.egg
 MANIFEST
 
+docs/examples/steam-*.yaml
+
 # Virtual environments
 venv/
 ENV/

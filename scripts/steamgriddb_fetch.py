@@ -82,7 +82,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--height-mm",
         type=float,
-        default=57.0,
+        default=40.0,
         help="Target grid height in millimeters (default: 57mm).",
     )
     parser.add_argument(

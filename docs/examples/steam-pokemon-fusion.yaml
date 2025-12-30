@@ -9,4 +9,3 @@ on_remove:
     - "wine" # Any process with the ROM name
   commands:
     - "pkill -9 wine" # Force kill mGBA Qt version if running
-

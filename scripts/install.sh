@@ -145,17 +145,41 @@ require_file "$ROOT/scripts/cartridge-scan-wrapper.sh"
 run install -m 0755 "$ROOT/scripts/cartridge-scan-wrapper.sh" "$LIBEXEC_DIR/cartridge-scan-wrapper.sh"
 
 require_file "$ROOT/scripts/cartridge-removed.sh"
+echo "Installing cartridge-removed.sh to $LIBEXEC_DIR/cartridge-removed.sh"
 run install -m 0755 "$ROOT/scripts/cartridge-removed.sh" "$LIBEXEC_DIR/cartridge-removed.sh"
+# Verify installation
+if [ "$DRY_RUN" -eq 0 ]; then
+  if [ -f "$LIBEXEC_DIR/cartridge-removed.sh" ] && [ -x "$LIBEXEC_DIR/cartridge-removed.sh" ]; then
+    echo "  ✓ Verified: $LIBEXEC_DIR/cartridge-removed.sh"
+    ls -lh "$LIBEXEC_DIR/cartridge-removed.sh"
+  else
+    echo "  ✗ ERROR: Installation failed for $LIBEXEC_DIR/cartridge-removed.sh"
+    echo "    Directory exists: $([ -d "$LIBEXEC_DIR" ] && echo "yes" || echo "no")"
+    echo "    File exists: $([ -f "$LIBEXEC_DIR/cartridge-removed.sh" ] && echo "yes" || echo "no")"
+    echo "    File executable: $([ -x "$LIBEXEC_DIR/cartridge-removed.sh" ] && echo "yes" || echo "no")"
+  fi
+fi
 
 require_file "$ROOT/configs/99-cartridge-detector.rules"
 tmp_udev="$(mktemp)"
 sed "s|/usr/local/libexec/cartridge-launcher|$LIBEXEC_DIR|g" "$ROOT/configs/99-cartridge-detector.rules" > "$tmp_udev"
 run install -m 0644 "$tmp_udev" "$UDEV_DIR/99-cartridge-detector.rules"
+# Verify udev rule has correct path
+if [ "$DRY_RUN" -eq 0 ] && [ -f "$UDEV_DIR/99-cartridge-detector.rules" ]; then
+  if grep -q "$LIBEXEC_DIR/cartridge-removed.sh" "$UDEV_DIR/99-cartridge-detector.rules"; then
+    echo "  ✓ Verified: udev rule uses correct path: $LIBEXEC_DIR/cartridge-removed.sh"
+  else
+    echo "  ✗ Warning: udev rule may not have correct path"
+    echo "    Expected: $LIBEXEC_DIR/cartridge-removed.sh"
+    echo "    Rule content:"
+    grep "cartridge-removed.sh" "$UDEV_DIR/99-cartridge-detector.rules" || echo "    (not found in rule)"
+  fi
+fi
 rm -f "$tmp_udev"
 
 require_file "$ROOT/configs/cartridge-scan@.service"
 tmp_unit="$(mktemp)"
-sed "s|/usr/local/libexec/cartridge-scan-wrapper.sh|$LIBEXEC_DIR/cartridge-scan-wrapper.sh|" "$ROOT/configs/cartridge-scan@.service" > "$tmp_unit"
+sed "s|/usr/local/libexec/cartridge-launcher/cartridge-scan-wrapper.sh|$LIBEXEC_DIR/cartridge-scan-wrapper.sh|" "$ROOT/configs/cartridge-scan@.service" > "$tmp_unit"
 run install -m 0644 "$tmp_unit" "$SYSTEMD_DIR/cartridge-scan@.service"
 rm -f "$tmp_unit"
 

@@ -309,18 +309,8 @@ fn prompt_user<'a>(candidates: &'a [CartridgeCandidate]) -> Option<&'a Cartridge
     candidates.first()
 }
 
-fn sanitize_mount_point(mount_point: &Path) -> String {
-    mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect()
+fn sanitize_mount_point(_mount_point: &Path) -> String {
+    "cartridge".to_string()
 }
 
 fn cache_dirs() -> Vec<PathBuf> {

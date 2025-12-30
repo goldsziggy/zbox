@@ -524,7 +524,7 @@ track_steam_appid() {
     local app_track_dir="/run/user/$(id -u)/cartridge-launcher"
     mkdir -p "$app_track_dir" 2>/dev/null || true
 
-    local track_file="$app_track_dir/$(echo "$mount_point" | sed 's/[^A-Za-z0-9._-]/_/g').appid"
+    local track_file="$app_track_dir/cartridge.appid"
     echo "$appid" > "$track_file" 2>/dev/null || true
 
     if [ -f "$track_file" ]; then

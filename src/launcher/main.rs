@@ -176,18 +176,8 @@ fn pid_base_dir() -> PathBuf {
 }
 
 fn pid_file_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.pid"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.pid")
 }
 
 fn track_pid(mount_point: &Path, pid: u32) {
@@ -230,93 +220,33 @@ fn cleanup_pid(mount_point: &Path, pid: u32) {
 }
 
 fn appid_file_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.appid"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.appid")
 }
 
 fn cached_yaml_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.yaml"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.yaml")
 }
 
 fn cached_yaml_meta_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.path"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.path")
 }
 
 fn cached_kill_patterns_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.kill"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.kill")
 }
 
 fn cached_remove_commands_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.rmcmd"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.rmcmd")
 }
 
 fn cached_device_id_path(mount_point: &Path) -> PathBuf {
-    let sanitized: String = mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    pid_base_dir().join(format!("{sanitized}.device-id"))
+    let _ = mount_point;
+    pid_base_dir().join("cartridge.device-id")
 }
 
 fn get_device_uuid_for_mount(mount_point: &Path) -> Option<String> {

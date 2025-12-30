@@ -56,7 +56,7 @@ After=dev-%i.device
 [Service]
 Type=oneshot
 EnvironmentFile=-/etc/chimera-usb-media-handler.env
-ExecStart=/usr/local/libexec/chimera-usb-media-handler.sh %I
+ExecStart=/usr/local/libexec/cartridge-launcher/chimera-usb-media-handler.sh %I
 StandardOutput=journal
 StandardError=journal
 ```

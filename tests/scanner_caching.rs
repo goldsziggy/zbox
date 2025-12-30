@@ -3,46 +3,36 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 /// Test helper: Sanitize mount point the same way the scanner does
-fn sanitize_mount_point(mount_point: &Path) -> String {
-    mount_point
-        .to_string_lossy()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect()
+fn sanitize_mount_point(_mount_point: &Path) -> String {
+    "cartridge".to_string()
 }
 
 #[test]
 fn test_sanitize_mount_point_basic() {
     let mount = Path::new("/run/media/gamer/DISK");
     let sanitized = sanitize_mount_point(mount);
-    assert_eq!(sanitized, "_run_media_gamer_DISK");
+    assert_eq!(sanitized, "cartridge");
 }
 
 #[test]
 fn test_sanitize_mount_point_with_spaces() {
     let mount = Path::new("/run/media/gamer/USB DISK");
     let sanitized = sanitize_mount_point(mount);
-    assert_eq!(sanitized, "_run_media_gamer_USB_DISK");
+    assert_eq!(sanitized, "cartridge");
 }
 
 #[test]
 fn test_sanitize_mount_point_special_chars() {
     let mount = Path::new("/run/media/gamer/My-Game.Cart #1");
     let sanitized = sanitize_mount_point(mount);
-    assert_eq!(sanitized, "_run_media_gamer_My-Game.Cart__1");
+    assert_eq!(sanitized, "cartridge");
 }
 
 #[test]
 fn test_sanitize_mount_point_preserves_allowed_chars() {
     let mount = Path::new("/run/media/gamer/Test-Disk.v1_final");
     let sanitized = sanitize_mount_point(mount);
-    assert_eq!(sanitized, "_run_media_gamer_Test-Disk.v1_final");
+    assert_eq!(sanitized, "cartridge");
 }
 
 #[test]
@@ -98,12 +88,9 @@ fn test_cache_file_creation() {
 #[test]
 fn test_cache_file_naming_complex_paths() {
     let test_cases = vec![
-        ("/run/media/gamer/USB DISK", "_run_media_gamer_USB_DISK"),
-        ("/run/media/root/My-Cart.v1", "_run_media_root_My-Cart.v1"),
-        (
-            "/run/media/gamer/Game #1 (Final)",
-            "_run_media_gamer_Game__1__Final_",
-        ),
+        ("/run/media/gamer/USB DISK", "cartridge"),
+        ("/run/media/root/My-Cart.v1", "cartridge"),
+        ("/run/media/gamer/Game #1 (Final)", "cartridge"),
     ];
 
     for (input, expected) in test_cases {

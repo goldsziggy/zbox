@@ -19,3 +19,4 @@ pre_launch:
   - "sleep 5"
 post_exit:
   - "chimera-session steam"
+d

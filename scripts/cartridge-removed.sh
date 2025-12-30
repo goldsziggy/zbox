@@ -8,9 +8,12 @@ shopt -s nullglob
 
 LOG_FILE="/tmp/cartridge-removed.log"
 log() {
-    logger -t cartridge-removed "$*"
-    # Also drop a local breadcrumb to help when journal filters miss udev output
+    # Try logger first, but don't fail if it doesn't work
+    logger -t cartridge-removed "$*" 2>/dev/null || true
+    # Always write to local log file as backup
     printf '%s [%s] %s\n' "$(date -Is)" "$$" "$*" >> "$LOG_FILE" 2>/dev/null || true
+    # Also echo to stderr in case we're being run interactively
+    echo "[cartridge-removed] $*" >&2 || true
 }
 
 # Source environment configuration if available
@@ -99,16 +102,34 @@ any_cartridge_markers_present() {
     return 1
 }
 
+# Log script invocation immediately (before any other processing)
+logger -t cartridge-removed "=== SCRIPT STARTED ===" 2>/dev/null || true
+printf '%s [%s] %s\n' "$(date -Is)" "$$" "=== SCRIPT STARTED ===" >> "/tmp/cartridge-removed.log" 2>/dev/null || true
+
 ARG1="${1:-}"
 ARG2="${2:-}"
 ARG3="${3:-}"  # NEW: ID_FS_UUID from udev
 ARG4="${4:-}"  # NEW: ID_PART_ENTRY_UUID from udev
 REMOVED_DEV_PATH="$ARG1"
-PID_BASENAMES=(
-    "/run/user"/*"/cartridge-launcher"
-    "/tmp/cartridge-launcher"
-    "/run/cartridge-launcher"
-)
+
+# Log raw arguments immediately
+logger -t cartridge-removed "raw args: arg1='$ARG1' arg2='$ARG2' arg3='$ARG3' arg4='$ARG4'" 2>/dev/null || true
+printf '%s [%s] %s\n' "$(date -Is)" "$$" "raw args: arg1='$ARG1' arg2='$ARG2' arg3='$ARG3' arg4='$ARG4'" >> "/tmp/cartridge-removed.log" 2>/dev/null || true
+
+# Build PID_BASENAMES array with proper cache directory locations
+# This must match where the Rust launcher creates cache files
+PID_BASENAMES=()
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    PID_BASENAMES+=("$XDG_RUNTIME_DIR/cartridge-launcher")
+fi
+# Expand glob pattern for /run/user/*/cartridge-launcher
+for dir in /run/user/*/cartridge-launcher; do
+    if [ -d "$dir" ]; then
+        PID_BASENAMES+=("$dir")
+    fi
+done
+PID_BASENAMES+=("/tmp/cartridge-launcher")
+PID_BASENAMES+=("/run/cartridge-launcher")
 MOUNT_POINT=""
 PID_NAME=""
 SANITIZED=""
@@ -126,6 +147,8 @@ declare -a CACHED_DEVICE_UUIDS=()  # NEW: list of cached UUIDs (handles legacy m
 VERIFICATION_DELAY="${CARTRIDGE_REMOVAL_DELAY:-2}"  # NEW: Delay before killing (default 2 seconds)
 REMOTE_TARGET_FILES=(${REMOTE_TARGET_FILES:-chimera-remote.url chimera-remote.txt})
 MARKER_MOUNT_FOUND=""
+CACHE_BASENAME="cartridge"
+SINGLE_CART_MODE=1
 
 # Directory to store app ID tracking files (allow override for testing)
 APP_TRACK_DIR="${CARTRIDGE_APP_TRACK_DIR:-/run/user/$(id -u)/cartridge-launcher}"
@@ -135,9 +158,6 @@ if [ -z "$ARG1" ]; then
     echo "Usage: $0 <mount_point|device_path> [label_enc]" >&2
     exit 1
 fi
-
-# Record the raw arguments early for debugging
-log "raw args: arg1='$ARG1' arg2='$ARG2' arg3='$ARG3' arg4='$ARG4'"
 
 # Extract device UUID and serial from udev arguments or blkid
 extract_removed_device_uuid() {
@@ -250,8 +270,11 @@ resolve_mount_point() {
         done
 
         # Fallback: try common usernames
-        for username in gamer root "$USER" "$SUDO_USER"; do
-            if [ -n "$username" ] && [ -d "/run/media/$username" ]; then
+        for username in gamer root "${USER:-}" "${SUDO_USER:-}"; do
+            if [ -z "$username" ]; then
+                continue
+            fi
+            if [ -d "/run/media/$username" ]; then
                 expected_mount="/run/media/$username/$decoded_label"
                 log "Reconstructing mount point using username '$username': $expected_mount"
                 echo "$expected_mount"
@@ -264,16 +287,22 @@ resolve_mount_point() {
     return 1
 }
 
-MOUNT_POINT="$(resolve_mount_point "$ARG1" "$ARG2")"
+log "Resolving mount point from arg1='$ARG1' arg2='$ARG2'"
+MOUNT_POINT="$(resolve_mount_point "$ARG1" "$ARG2" || true)"
+log "Mount point resolution result: '$MOUNT_POINT'"
 
 MOUNT_POINT="$(decode_escaped_string "$MOUNT_POINT")"
+log "Mount point after decoding: '$MOUNT_POINT'"
 
 if [ -z "$MOUNT_POINT" ]; then
-    log "could not resolve mount point from arg='$ARG1' label_enc='$ARG2'"
+    log "ERROR: could not resolve mount point from arg='$ARG1' label_enc='$ARG2'"
+    log "Exiting early - no mount point resolved"
     exit 0
 fi
 
-SANITIZED="$(echo "$MOUNT_POINT" | sed 's/[^A-Za-z0-9._-]/_/g')"
+log "Mount point resolved successfully: $MOUNT_POINT"
+
+SANITIZED="$CACHE_BASENAME"
 PID_NAME="${SANITIZED}.pid"
 ORPHAN_SENTINEL="$APP_TRACK_DIR/${SANITIZED}.orphan"
 
@@ -284,7 +313,7 @@ log "script invoked for mount: $MOUNT_POINT (arg='$ARG1', label_enc='$ARG2')"
 log "USB device removed from: $MOUNT_POINT"
 
 # NEW: Extract UUID of the device that was removed
-REMOVED_DEVICE_UUID="$(extract_removed_device_uuid "$ARG3" "$ARG4" "$ARG1")"
+REMOVED_DEVICE_UUID="$(extract_removed_device_uuid "$ARG3" "$ARG4" "$ARG1" || true)"
 if [ -n "$REMOVED_DEVICE_UUID" ]; then
     log "Removed device UUID: $REMOVED_DEVICE_UUID"
 else
@@ -332,23 +361,45 @@ for base in "${PID_BASENAMES[@]}"; do
 done
 
 # Check for cached removal patterns/commands
+log "Searching for cache files in directories: ${PID_BASENAMES[*]}"
+log "Looking for cache files with sanitized name: ${SANITIZED}"
 for base in "${PID_BASENAMES[@]}"; do
-    if [ -z "$KILL_PATTERNS_FILE" ] && [ -f "$base/${SANITIZED}.kill" ]; then
-        KILL_PATTERNS_FILE="$base/${SANITIZED}.kill"
+    if [ ! -d "$base" ]; then
+        log "Cache directory does not exist: $base"
+        continue
     fi
-    if [ -z "$REMOVE_COMMANDS_FILE" ] && [ -f "$base/${SANITIZED}.rmcmd" ]; then
-        REMOVE_COMMANDS_FILE="$base/${SANITIZED}.rmcmd"
+    log "Checking cache directory: $base"
+    
+    kill_file="$base/${SANITIZED}.kill"
+    cmd_file="$base/${SANITIZED}.rmcmd"
+    
+    if [ -z "$KILL_PATTERNS_FILE" ] && [ -f "$kill_file" ]; then
+        KILL_PATTERNS_FILE="$kill_file"
+        log "Found kill patterns file: $KILL_PATTERNS_FILE"
+    elif [ -f "$kill_file" ]; then
+        log "Kill patterns file exists but already found: $kill_file"
+    else
+        log "Kill patterns file not found: $kill_file"
+    fi
+    
+    if [ -z "$REMOVE_COMMANDS_FILE" ] && [ -f "$cmd_file" ]; then
+        REMOVE_COMMANDS_FILE="$cmd_file"
+        log "Found remove commands file: $REMOVE_COMMANDS_FILE"
+    elif [ -f "$cmd_file" ]; then
+        log "Remove commands file exists but already found: $cmd_file"
+    else
+        log "Remove commands file not found: $cmd_file"
     fi
 done
 if [ -n "$KILL_PATTERNS_FILE" ] || [ -n "$REMOVE_COMMANDS_FILE" ]; then
     log "Found cached removal actions (kill: ${KILL_PATTERNS_FILE:-none}, cmd: ${REMOVE_COMMANDS_FILE:-none})"
 else
-    log "No cached on-remove actions found for $MOUNT_POINT"
+    log "No cached on-remove actions found for $MOUNT_POINT (sanitized: ${SANITIZED})"
 fi
 
 # Function to get running Steam app ID from registry.vdf
 get_running_steam_appid() {
-    local registry_file="$HOME/.steam/registry.vdf"
+    local registry_file="${HOME:-}/.steam/registry.vdf"
 
     # Also check common alternate locations
     if [ ! -f "$registry_file" ]; then
@@ -359,13 +410,14 @@ get_running_steam_appid() {
     fi
 
     if [ ! -f "$registry_file" ]; then
-        return 1
+        return 0
     fi
 
     # Parse VDF to find RunningAppID
     # Look for pattern: "RunningAppID"		"12345"
     grep -A 1 '"RunningAppID"' "$registry_file" 2>/dev/null | \
         grep -oP '"\K[0-9]+(?=")' | head -1 || true
+    return 0
 }
 
 # Function to stop a Steam game by app ID
@@ -390,17 +442,20 @@ stop_steam_game() {
 # Function to get the app ID that was launched from this cartridge
 get_cartridge_appid() {
     local mount_point="$1"
-    local track_file="$APP_TRACK_DIR/$(echo "$mount_point" | sed 's/[^A-Za-z0-9._-]/_/g').appid"
+    local _unused="$mount_point"
+    local track_file="$APP_TRACK_DIR/${CACHE_BASENAME}.appid"
 
     if [ -f "$track_file" ]; then
         cat "$track_file" 2>/dev/null || true
     fi
+    return 0
 }
 
 # Function to clean up tracking file
 cleanup_cartridge_tracking() {
     local mount_point="$1"
-    local track_file="$APP_TRACK_DIR/$(echo "$mount_point" | sed 's/[^A-Za-z0-9._-]/_/g').appid"
+    local _unused="$mount_point"
+    local track_file="$APP_TRACK_DIR/${CACHE_BASENAME}.appid"
     rm -f "$track_file" 2>/dev/null || true
 }
 
@@ -409,34 +464,106 @@ run_kill_patterns() {
     [ -f "$file" ] || return
 
     log "Executing kill patterns from $file"
+    local pattern_count=0
+    local killed_count=0
+    
     while IFS= read -r pattern; do
         # Skip empty lines or comments
         if [ -z "${pattern// }" ] || [[ "$pattern" =~ ^# ]]; then
             continue
         fi
-        log "Removing processes matching pattern: $pattern"
-        pkill -f "$pattern" 2>/dev/null || true
-        sleep 0.5
-        pkill -9 -f "$pattern" 2>/dev/null || true
-        if pgrep -f "$pattern" >/dev/null 2>&1; then
-            log "warn: processes matching '$pattern' may still be running"
+        
+        pattern_count=$((pattern_count + 1))
+        log "Processing kill pattern #$pattern_count: '$pattern'"
+        
+        # Check for matching processes before killing
+        log "Running: pgrep -i -f '$pattern'"
+        local matching_pids
+        matching_pids=$(pgrep -i -f "$pattern" 2>/dev/null || true)
+        
+        if [ -z "$matching_pids" ]; then
+            log "No processes found matching pattern '$pattern'"
+            continue
+        fi
+        
+        # Log found processes
+        local pid_list
+        pid_list=$(echo "$matching_pids" | tr '\n' ' ')
+        log "Found processes matching '$pattern': PIDs $pid_list"
+        
+        # Show process details
+        for pid in $matching_pids; do
+            if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+                local cmdline
+                cmdline=$(ps -p "$pid" -o command= 2>/dev/null | head -c 100 || echo "unknown")
+                log "  PID $pid: $cmdline"
+            fi
+        done
+        
+        # Attempt graceful kill first
+        log "Running: pkill -i -f '$pattern'"
+        if pkill -i -f "$pattern" 2>/dev/null; then
+            killed_count=$((killed_count + 1))
+            log "TERM signal sent successfully for pattern '$pattern'"
         else
-            log "Pattern '$pattern' cleared"
+            log "No processes to kill for pattern '$pattern' (may have already exited)"
+        fi
+        
+        sleep 0.5
+        
+        # Force kill if still running
+        log "Running: pgrep -i -f '$pattern' (checking for remaining processes)"
+        matching_pids=$(pgrep -i -f "$pattern" 2>/dev/null || true)
+        if [ -n "$matching_pids" ]; then
+            local force_pids
+            force_pids=$(echo "$matching_pids" | tr '\n' ' ')
+            log "Processes still running, sending KILL signal: PIDs $force_pids"
+            log "Running: pkill -9 -i -f '$pattern'"
+            pkill -9 -i -f "$pattern" 2>/dev/null || true
+        fi
+        
+        # Verify processes are gone
+        sleep 0.2
+        log "Running: pgrep -i -f '$pattern' (verification check)"
+        if pgrep -i -f "$pattern" >/dev/null 2>&1; then
+            local remaining_pids
+            remaining_pids=$(pgrep -i -f "$pattern" 2>/dev/null | tr '\n' ' ' || true)
+            log "WARNING: processes matching '$pattern' may still be running: PIDs $remaining_pids"
+        else
+            log "Pattern '$pattern' cleared - all matching processes terminated"
         fi
     done < "$file"
+    
+    log "Kill patterns execution complete: $pattern_count patterns processed, $killed_count patterns had processes killed"
 }
 
 run_remove_commands() {
     local file="$1"
     [ -f "$file" ] || return
 
+    log "Executing removal commands from $file"
+    local cmd_count=0
+    local success_count=0
+    local fail_count=0
+    
     while IFS= read -r cmd; do
         if [ -z "${cmd// }" ] || [[ "$cmd" =~ ^# ]]; then
             continue
         fi
-        log "Running on-remove command: $cmd"
-        sh -c "$cmd" >/dev/null 2>&1 || log "Command failed (ignored): $cmd"
+        
+        cmd_count=$((cmd_count + 1))
+        log "Running on-remove command #$cmd_count: $cmd"
+        
+        if sh -c "$cmd" >/dev/null 2>&1; then
+            success_count=$((success_count + 1))
+            log "Command #$cmd_count succeeded: $cmd"
+        else
+            fail_count=$((fail_count + 1))
+            log "Command #$cmd_count failed (ignored): $cmd"
+        fi
     done < "$file"
+    
+    log "Removal commands execution complete: $cmd_count commands processed, $success_count succeeded, $fail_count failed"
 }
 
 # Kill all mGBA processes (handles multi-window spawns)
@@ -464,49 +591,77 @@ if [ "$VERIFICATION_DELAY" -gt 0 ]; then
     sleep "$VERIFICATION_DELAY"
 fi
 
+log "=== Starting verification checks ==="
 verification_failed=0
 marker_present=0
 mount_still_mounted=0
 
+log "Verification check 1: Checking if mount point is still mounted"
+log "  Mount point: $MOUNT_POINT"
+log "  Mount point exists as directory: $([ -d "$MOUNT_POINT" ] && echo "yes" || echo "no")"
 if [ -d "$MOUNT_POINT" ] && mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
     mount_still_mounted=1
+    log "  Mount point is still mounted (mountpoint check)"
+else
+    log "  Mount point is not mounted (mountpoint check)"
 fi
 
 # Re-evaluate mount status: if device node is gone or findmnt shows no source, treat as unmounted
 if [ "$mount_still_mounted" -eq 1 ]; then
+    log "  Re-evaluating mount status..."
     if [ -n "$ARG1" ] && [ ! -b "$ARG1" ]; then
-        log "Mount point reports mounted but device node $ARG1 is gone; treating as unmounted"
+        log "  Device node $ARG1 is gone; treating as unmounted"
         mount_still_mounted=0
     else
-        findmnt -nr -o TARGET,SOURCE -- "$MOUNT_POINT" 2>/dev/null | while read -r tgt src; do
-            if [ -z "$tgt" ] || [ -z "$src" ]; then
-                mount_still_mounted=0
-                log "findmnt returned empty source for $MOUNT_POINT; treating as unmounted"
-            fi
-        done
+        log "  Running: findmnt -nr -o TARGET,SOURCE -- '$MOUNT_POINT'"
+        findmnt_output=$(findmnt -nr -o TARGET,SOURCE -- "$MOUNT_POINT" 2>/dev/null || true)
+        if [ -z "$findmnt_output" ]; then
+            mount_still_mounted=0
+            log "  findmnt returned no output; treating as unmounted"
+        else
+            log "  findmnt output: $findmnt_output"
+            echo "$findmnt_output" | while read -r tgt src; do
+                if [ -z "$tgt" ] || [ -z "$src" ]; then
+                    mount_still_mounted=0
+                    log "  findmnt returned empty source for $MOUNT_POINT; treating as unmounted"
+                fi
+            done
+        fi
     fi
 fi
 
+log "Verification check 2: Checking for cartridge markers on any mount"
+log "  Running: any_cartridge_markers_present"
 if any_cartridge_markers_present; then
     marker_present=1
-    log "Cartridge markers still present on mount: $MARKER_MOUNT_FOUND - skipping cleanup"
+    log "  Cartridge markers still present on mount: $MARKER_MOUNT_FOUND - skipping cleanup"
     rm -f "$ORPHAN_SENTINEL" 2>/dev/null || true
+else
+    log "  No cartridge markers found on any mount"
 fi
 
 # If the target mount is still mounted, do not clean anything
 if [ "$mount_still_mounted" -eq 1 ]; then
-    log "Mount point still mounted; aborting cleanup to avoid killing active device"
+    log "VERIFICATION FAILED: Mount point still mounted; aborting cleanup to avoid killing active device"
     verification_failed=1
+else
+    log "  Mount point verification passed: not mounted"
 fi
 
 # If any cartridge marker exists anywhere, bail to avoid removing an active cartridge
 if [ "$marker_present" -eq 1 ]; then
+    log "VERIFICATION FAILED: Cartridge markers present; aborting cleanup to avoid removing active cartridge"
     verification_failed=1
+else
+    log "  Cartridge marker verification passed: no markers found"
 fi
 
 # Orphan detection with two-pass confirmation: if no mounts have markers and target mount is gone
 if [ "$verification_failed" -eq 0 ] && [ "$mount_still_mounted" -eq 0 ] && [ "$marker_present" -eq 0 ]; then
-    if [ -n "$REMOVED_DEVICE_UUID" ]; then
+    if [ "$SINGLE_CART_MODE" -eq 1 ]; then
+        log "Single-cart mode: mount gone and no markers; proceeding with cleanup"
+        rm -f "$ORPHAN_SENTINEL" 2>/dev/null || true
+    elif [ -n "$REMOVED_DEVICE_UUID" ]; then
         log "Mount gone, no cartridge markers, and removal UUID present; proceeding with cleanup now"
         rm -f "$ORPHAN_SENTINEL" 2>/dev/null || true
     elif [ -f "$ORPHAN_SENTINEL" ]; then
@@ -558,12 +713,26 @@ fi
 
 # Exit early if verification failed
 if [ "$verification_failed" -eq 1 ]; then
-    log "Verification checks failed - NOT killing processes or cleaning cache"
+    log "=== VERIFICATION CHECKS FAILED ==="
+    log "Summary:"
+    log "  Mount still mounted: $mount_still_mounted"
+    log "  Cartridge markers present: $marker_present"
+    log "  Verification failed: $verification_failed"
+    log "  Kill patterns file: ${KILL_PATTERNS_FILE:-not found}"
+    log "  Remove commands file: ${REMOVE_COMMANDS_FILE:-not found}"
+    log "NOT killing processes or cleaning cache"
     log "This was likely a false trigger from an unrelated USB device removal"
+    log "=== END VERIFICATION CHECKS ==="
     exit 0
 fi
 
-log "All verification checks passed - proceeding with cartridge removal"
+log "=== All verification checks passed ==="
+log "Summary:"
+log "  Mount still mounted: $mount_still_mounted"
+log "  Cartridge markers present: $marker_present"
+log "  Verification failed: $verification_failed"
+log "Proceeding with cartridge removal"
+log "=== END VERIFICATION CHECKS ==="
 # ============================================================================
 
 # Kill any running launcher processes tied to this mount
@@ -615,12 +784,21 @@ if [ -n "$cartridge_appid" ]; then
 fi
 
 # Execute optional on-remove actions
+log "=== Starting on-remove actions execution ==="
 if [ -n "$KILL_PATTERNS_FILE" ]; then
+    log "Executing kill patterns from file: $KILL_PATTERNS_FILE"
     run_kill_patterns "$KILL_PATTERNS_FILE"
+else
+    log "No kill patterns file specified - skipping process kills"
 fi
+
 if [ -n "$REMOVE_COMMANDS_FILE" ]; then
+    log "Executing removal commands from file: $REMOVE_COMMANDS_FILE"
     run_remove_commands "$REMOVE_COMMANDS_FILE"
+else
+    log "No removal commands file specified - skipping command execution"
 fi
+log "=== Completed on-remove actions execution ==="
 
 # Debug: list cache directory contents for troubleshooting
 for base in "${PID_BASENAMES[@]}"; do
